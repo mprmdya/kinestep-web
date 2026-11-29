@@ -744,11 +744,9 @@ export default function App() {
     <div className="min-h-dvh bg-gradient-to-b from-blue-50/70 via-white to-pink-50/40 pb-14 sm:pb-16">
       <header className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-500 to-purple-500 flex items-center justify-center text-white font-extrabold shadow-sm">
-            K
-          </div>
-          <span className="font-extrabold text-slate-800 tracking-tight">
-            Langkah<span className="text-blue-600">Ceria</span>
+          <img src="/favicon.svg" alt="KINESTEP" className="w-8 h-8 rounded-xl shadow-sm" />
+          <span className="font-extrabold tracking-tight bg-gradient-to-r from-sky-600 via-blue-600 to-orange-500 bg-clip-text text-transparent">
+            KINESTEP
           </span>
         </div>
 
