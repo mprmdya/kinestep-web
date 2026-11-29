@@ -399,10 +399,10 @@ export default function App() {
         {/* Top Bar Gameplay Responsif */}
         <div className="max-w-5xl w-full mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 bg-white/85 backdrop-blur px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-sm">
-            <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-tr from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold text-xs sm:text-sm">
-              K
-            </div>
-            <span className="font-bold text-slate-800 text-xs sm:text-base">LangkahCeria</span>
+            <img src="/favicon.svg" alt="KINESTEP" className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg shadow-sm" />
+            <span className="font-extrabold tracking-tight text-xs sm:text-base bg-gradient-to-r from-sky-600 via-blue-600 to-orange-500 bg-clip-text text-transparent">
+              KINESTEP
+            </span>
             <span
               className={`hidden sm:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full ${gameMode === 'challenge' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700'
                 }`}
@@ -873,7 +873,7 @@ export default function App() {
 
           <button
             onClick={() => setShowSetupModal(true)}
-            className="order-first sm:order-none py-3 sm:py-2.5 px-4 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 hover:opacity-95 shadow-md shadow-purple-200 flex items-center justify-center gap-2 transition col-span-2 sm:col-span-1"
+            className="order-first sm:order-none py-3 sm:py-2.5 px-4 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-sky-500 via-blue-600 to-orange-500 hover:opacity-95 shadow-md shadow-sky-200 flex items-center justify-center gap-2 transition col-span-2 sm:col-span-1"
           >
             <Play className="w-4 h-4 fill-white" /> Mulai Latihan
           </button>
