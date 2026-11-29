@@ -130,15 +130,13 @@ export default function LoginScreen() {
       {/* Header Bar */}
       <header className="max-w-6xl w-full mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 flex items-center justify-center text-white font-extrabold shadow-sm">
-            K
-          </div>
+          <img src="/favicon.svg" alt="KINESTEP" className="w-9 h-9 rounded-xl shadow-sm" />
           <div>
-            <span className="font-extrabold text-slate-900 tracking-tight text-lg">
-              Langkah<span className="text-blue-600">Ceria</span>
+            <span className="font-extrabold tracking-tight text-lg bg-gradient-to-r from-sky-600 via-blue-600 to-orange-500 bg-clip-text text-transparent">
+              KINESTEP
             </span>
             <span className="hidden sm:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider text-slate-600 bg-white border border-slate-200/80 px-2 py-0.5 rounded-full shadow-2xs">
-              Kinestep
+              LangkahCeria
             </span>
           </div>
         </div>
