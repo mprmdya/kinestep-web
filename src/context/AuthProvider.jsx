@@ -1,4 +1,7 @@
 import React, { useState, useCallback } from 'react';
+import { signInWithPopup, signOut } from 'firebase/auth';
+import { doc, getDoc, setDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { auth, googleProvider, db as firestoreDb } from '../services/firebase';
 import { AuthContext } from './authContextDef';
 import {
   getSessionUser,
@@ -73,7 +76,41 @@ export function AuthProvider({ children }) {
     []
   );
 
+  const loginWithGoogle = useCallback(async () => {
+    const result = await signInWithPopup(auth, googleProvider);
+    const fbUser = result.user;
+    const userRef = doc(firestoreDb, 'users', fbUser.uid);
+    const userSnap = await getDoc(userRef);
+
+    let safeUser;
+    if (userSnap.exists()) {
+      safeUser = userSnap.data();
+    } else {
+      safeUser = {
+        id: fbUser.uid,
+        name: fbUser.displayName || 'Pengguna Google',
+        email: fbUser.email,
+        role: 'parent',
+        avatarColor: 'from-blue-400 to-indigo-500',
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(userRef, safeUser);
+    }
+
+    setSessionUser(safeUser);
+    setUser(safeUser);
+
+    const kidsQuery = query(collection(firestoreDb, 'children'), where('userId', '==', fbUser.uid));
+    const kidsSnap = await getDocs(kidsQuery);
+    const kids = kidsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    setUserChildren(kids);
+    setActiveChild(kids.length > 0 ? kids[0] : null);
+
+    return safeUser;
+  }, []);
+
   const logout = useCallback(() => {
+    signOut(auth).catch(() => {});
     setSessionUser(null);
     setUser(null);
     setUserChildren([]);
@@ -100,6 +137,7 @@ export function AuthProvider({ children }) {
         setActiveChild,
         loading,
         login,
+        loginWithGoogle,
         register,
         logout,
         addChild,

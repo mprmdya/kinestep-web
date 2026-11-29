@@ -80,6 +80,13 @@ export default function App() {
 
   // Navigasi & State Halaman
   const [activeTab, setActiveTab] = useState('beranda');
+  const isDemoUser = user?.email === 'rani.kusuma@email.com';
+
+  useEffect(() => {
+    if (isDemoUser && activeTab !== 'activity') {
+      setActiveTab('activity');
+    }
+  }, [isDemoUser, activeTab]);
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showAddChildModal, setShowAddChildModal] = useState(false);
   const [newChildName, setNewChildName] = useState('');
@@ -145,7 +152,6 @@ export default function App() {
     (text, rate = 1.0) => {
       if (!soundEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       try {
-        window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'id-ID';
         utterance.rate = rate;
@@ -844,22 +850,26 @@ export default function App() {
       </section>
 
       <nav className="max-w-5xl mx-auto px-4 sm:px-6 mb-6 sm:mb-8">
-        <div className="bg-white/90 backdrop-blur border border-slate-100 rounded-2xl p-2 shadow-sm grid grid-cols-2 sm:grid-cols-5 gap-2">
-          <button
-            onClick={() => setActiveTab('beranda')}
-            className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'beranda' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
-              }`}
-          >
-            <Home className="w-4 h-4" /> Beranda
-          </button>
+        <div className={`bg-white/90 backdrop-blur border border-slate-100 rounded-2xl p-2 shadow-sm grid gap-2 ${isDemoUser ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-5'}`}>
+          {!isDemoUser && (
+            <button
+              onClick={() => setActiveTab('beranda')}
+              className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'beranda' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
+                }`}
+            >
+              <Home className="w-4 h-4" /> Beranda
+            </button>
+          )}
 
-          <button
-            onClick={() => setActiveTab('insight')}
-            className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'insight' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
-              }`}
-          >
-            <BarChart2 className="w-4 h-4" /> Insight
-          </button>
+          {!isDemoUser && (
+            <button
+              onClick={() => setActiveTab('insight')}
+              className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'insight' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
+                }`}
+            >
+              <BarChart2 className="w-4 h-4" /> Insight
+            </button>
+          )}
 
           <button
             onClick={() => setShowSetupModal(true)}
@@ -876,13 +886,15 @@ export default function App() {
             <BookOpen className="w-4 h-4" /> Activity
           </button>
 
-          <button
-            onClick={() => setActiveTab('profil')}
-            className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'profil' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
-              }`}
-          >
-            <User className="w-4 h-4" /> Profil
-          </button>
+          {!isDemoUser && (
+            <button
+              onClick={() => setActiveTab('profil')}
+              className={`py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === 'profil' ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:bg-slate-50'
+                }`}
+            >
+              <User className="w-4 h-4" /> Profil
+            </button>
+          )}
         </div>
       </nav>
 

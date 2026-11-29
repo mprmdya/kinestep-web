@@ -18,7 +18,7 @@ import { KinoMascot } from './KinoMascot';
 import { useAuth } from '../context/useAuth';
 
 export default function LoginScreen() {
-  const { login, register } = useAuth();
+  const { login, loginWithGoogle, register } = useAuth();
 
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [showPassword, setShowPassword] = useState(false);
@@ -55,6 +55,18 @@ export default function LoginScreen() {
       await login(email, password);
     } catch (err) {
       setErrorMessage(err.message || 'Gagal masuk. Periksa kembali akun Anda.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setErrorMessage('');
+    try {
+      setIsSubmitting(true);
+      await loginWithGoogle();
+    } catch (err) {
+      setErrorMessage(err.message || 'Gagal masuk dengan Google.');
     } finally {
       setIsSubmitting(false);
     }
@@ -350,6 +362,16 @@ export default function LoginScreen() {
                     Atau Coba Cepat
                   </span>
                 </div>
+
+                {/* Tombol Login Google */}
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={isSubmitting}
+                  className="w-full py-2.5 sm:py-3 px-4 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer mb-2.5 shadow-sm"
+                >
+                  <span>Masuk dengan Google</span>
+                </button>
 
                 {/* Tombol Demo Cepat */}
                 <button

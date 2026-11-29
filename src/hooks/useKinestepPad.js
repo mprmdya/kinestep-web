@@ -1,19 +1,25 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import mqtt from 'mqtt';
 
 const STORAGE_ESP_KEY = 'kinestep_esp_websocket_url';
+const DEFAULT_MQTT_URL = 'wss://g1b2825b.ala.asia-southeast1.emqxsl.com:8084/mqtt';
+const MQTT_DATA_TOPIC = 'kinestep/ks-pad-01/data';
+const MQTT_CMD_TOPIC = 'kinestep/ks-pad-01/cmd';
+const DEVICE_TIMEOUT_MS = 10000;
 
 export const ESP_PRESETS = [
+  { label: 'EMQX Cloud (WSS)', url: DEFAULT_MQTT_URL },
   { label: 'Nama Host mDNS', url: 'ws://kinestep.local:81' },
   { label: 'Portal KINESTEP-Setup (AP)', url: 'ws://192.168.4.1:81' },
   { label: 'WiFi Lokal (192.168.1.x)', url: 'ws://192.168.1.100:81' },
-  { label: 'WiFi Lokal (192.168.0.x)', url: 'ws://192.168.0.100:81' },
 ];
 
-export function useKinestepPad(initialWsUrl = 'ws://kinestep.local:81', onInstantStep = null) {
-  // Ambil URL tersimpan dari localStorage jika ada
+export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = null) {
   const [wsUrl, setWsUrl] = useState(() => {
     try {
-      return localStorage.getItem(STORAGE_ESP_KEY) || initialWsUrl;
+      const saved = localStorage.getItem(STORAGE_ESP_KEY);
+      if (saved && saved.startsWith('wss://')) return saved;
+      return initialWsUrl;
     } catch {
       return initialWsUrl;
     }
@@ -36,14 +42,13 @@ export function useKinestepPad(initialWsUrl = 'ws://kinestep.local:81', onInstan
     threshold_kg: 1.0,
   });
 
-  const wsRef = useRef(null);
-  const pingStartRef = useRef(0);
+  const clientRef = useRef(null);
+  const lastHeartbeatRef = useRef(0);
   const onInstantStepRef = useRef(onInstantStep);
   useEffect(() => {
     onInstantStepRef.current = onInstantStep;
   }, [onInstantStep]);
 
-  // Simpan URL ke localStorage jika diubah user
   const updateWsUrl = useCallback((newUrl) => {
     setWsUrl(newUrl);
     try {
@@ -53,136 +58,107 @@ export function useKinestepPad(initialWsUrl = 'ws://kinestep.local:81', onInstan
     }
   }, []);
 
-  // Manajemen Koneksi WebSocket Ultra-Responsif
   useEffect(() => {
     if (!wsUrl) return;
-    let ws = null;
-    let reconnectTimer = null;
-    let pingInterval = null;
     let isDisposed = false;
 
-    const connect = () => {
+    const client = mqtt.connect(wsUrl, {
+      username: 'kinestep_adm',
+      password: 'kinestep123',
+      clientId: 'WEB-KINESTEP-' + Math.random().toString(16).substring(2, 8),
+      clean: true,
+      reconnectPeriod: 2000,
+    });
+
+    clientRef.current = client;
+
+    client.on('connect', () => {
+      if (isDisposed) return;
+      client.subscribe(MQTT_DATA_TOPIC);
+    });
+
+    client.on('message', (_topic, message) => {
       if (isDisposed) return;
       try {
-        ws = new WebSocket(wsUrl);
-        wsRef.current = ws;
+        const data = JSON.parse(message.toString());
+        const now = Date.now();
+        lastHeartbeatRef.current = now;
+        setSensorData((prev) => ({ ...prev, ...data }));
+        setLastHeartbeat(now);
+        setIsConnected(true);
 
-        ws.onopen = () => {
-          if (isDisposed) return;
-          setIsConnected(true);
-          // Jalankan ping pertama untuk ukur latensi
-          pingStartRef.current = Date.now();
-          ws.send(JSON.stringify({ cmd: 'PING', timestamp: Date.now() }));
-        };
-
-        ws.onmessage = (event) => {
-          if (isDisposed) return;
-          try {
-            const data = JSON.parse(event.data);
-
-            // Handle respons PONG untuk ukur latensi bolak-balik (RTT)
-            if (data.type === 'PONG') {
-              const rtt = Date.now() - pingStartRef.current;
-              setLatencyMs(rtt);
-              setLastHeartbeat(Date.now());
-              return;
-            }
-
-            // Update sensor state
-            setSensorData((prev) => ({ ...prev, ...data }));
-            setLastHeartbeat(Date.now());
-
-            // Pemicu instan (0ms callback) tanpa menunggu siklus render React
-            if (data.active_panel && data.active_panel !== 'NONE') {
-              if (onInstantStepRef.current) {
-                onInstantStepRef.current(data.active_panel, data.pressure_kg || 0);
-              }
-            }
-          } catch {
-            // Jika format string mentah (misal TARE_OK)
-            if (event.data === 'PONG') {
-              const rtt = Date.now() - pingStartRef.current;
-              setLatencyMs(rtt);
-            }
+        if (data.active_panel && data.active_panel !== 'NONE') {
+          if (onInstantStepRef.current) {
+            onInstantStepRef.current(data.active_panel, data.pressure_kg || 0);
           }
-        };
-
-        ws.onclose = () => {
-          if (isDisposed) return;
-          setIsConnected(false);
-          setLatencyMs(null);
-          // Reconnect cepat (1.5 detik agar alat responsif saat baru dinyalakan)
-          reconnectTimer = setTimeout(connect, 1500);
-        };
-
-        ws.onerror = () => {
-          try {
-            ws.close();
-          } catch {
-            // no-op
-          }
-        };
-      } catch {
-        setIsConnected(false);
-        reconnectTimer = setTimeout(connect, 2000);
-      }
-    };
-
-    connect();
-
-    // Loop Ping berkala tiap 3 detik untuk memantau kelancaran koneksi
-    pingInterval = setInterval(() => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        pingStartRef.current = Date.now();
-        try {
-          ws.send(JSON.stringify({ cmd: 'PING', timestamp: Date.now() }));
-        } catch {
-          // no-op
         }
+      } catch {
+        // Abaikan pesan non-JSON
       }
-    }, 3000);
+    });
+
+    const heartbeatChecker = setInterval(() => {
+      if (isDisposed) return;
+      if (lastHeartbeatRef.current > 0 && Date.now() - lastHeartbeatRef.current > DEVICE_TIMEOUT_MS) {
+        setIsConnected(false);
+      }
+    }, 1000);
+
+    client.on('close', () => {
+      if (isDisposed) return;
+      setIsConnected(false);
+      setLatencyMs(null);
+    });
+
+    client.on('offline', () => {
+      if (isDisposed) return;
+      setIsConnected(false);
+    });
+
+    client.on('error', () => {
+      if (isDisposed) return;
+      setIsConnected(false);
+    });
 
     return () => {
       isDisposed = true;
-      clearInterval(pingInterval);
-      clearTimeout(reconnectTimer);
-      if (ws) {
-        try {
-          ws.close();
-        } catch {
-          // no-op
-        }
-      }
+      clearInterval(heartbeatChecker);
+      clientRef.current = null;
+      client.end(true);
     };
   }, [wsUrl]);
 
-  // Kirim perintah TARE (Nol-kan sensor timbangan)
+  const publishCmd = useCallback((payload) => {
+    if (clientRef.current && clientRef.current.connected) {
+      const msg = typeof payload === 'string' ? payload : JSON.stringify(payload);
+      clientRef.current.publish(MQTT_CMD_TOPIC, msg);
+    }
+  }, []);
+
   const sendTare = useCallback(() => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send('TARE');
-    }
-  }, []);
+    publishCmd('TARE');
+  }, [publishCmd]);
 
-  // Kirim perintah target panel ke ESP32 agar lampu LED karpet ikut menyala
-  const sendTargetPanel = useCallback((panel) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ cmd: 'SET_TARGET', target: panel }));
-    }
-  }, []);
+  const sendTargetPanel = useCallback(
+    (panel) => {
+      publishCmd({ cmd: 'SET_TARGET', target: panel });
+    },
+    [publishCmd]
+  );
 
-  // Kirim sinyal feedback audio buzzer ke alat fisik
-  const sendDeviceBuzzer = useCallback((type = 'SUCCESS') => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ cmd: 'BUZZER', sound: type }));
-    }
-  }, []);
+  const sendDeviceBuzzer = useCallback(
+    (type = 'SUCCESS') => {
+      publishCmd({ cmd: 'BUZZER', sound: type });
+    },
+    [publishCmd]
+  );
 
-  // Atur ambang batas sensitivitas berat (Threshold Kg)
-  const sendSensitivity = useCallback((thresholdKg) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ cmd: 'SET_THRESHOLD', threshold: thresholdKg }));
-    }
-  }, []);
+  const sendSensitivity = useCallback(
+    (thresholdKg) => {
+      publishCmd({ cmd: 'SET_THRESHOLD', threshold: thresholdKg });
+    },
+    [publishCmd]
+  );
 
   return {
     wsUrl,
