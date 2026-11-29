@@ -3,12 +3,12 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyBOcylnSoGh5IZL50kNPFjfQ0VmpAW9vi0',
-  authDomain: 'kinestep-web.firebaseapp.com',
-  projectId: 'kinestep-web',
-  storageBucket: 'kinestep-web.firebasestorage.app',
-  messagingSenderId: '925174356218',
-  appId: '1:925174356218:web:010d716dbf4222649fd143',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);
