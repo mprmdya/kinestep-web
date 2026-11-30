@@ -46,14 +46,14 @@ export default function App() {
 
   const handlePanelStepRef = useRef(null);
 
-  // Callback instan dari sensor WebSocket (tanpa delay render frame)
+  // Callback instan dari sensor MQTT / WebSocket (tanpa delay render frame)
   const handleInstantStep = useCallback((panel) => {
     if (handlePanelStepRef.current && gameStateRef.current === 'PLAYING') {
       handlePanelStepRef.current(panel);
     }
   }, []);
 
-  // Koneksi ESP32 WebSocket Ultra-Responsif
+  // Koneksi ESP32 via EMQX Cloud (menggunakan DEFAULT_MQTT_URL dari useKinestepPad.js)
   const {
     wsUrl: espUrl,
     setWsUrl: setEspUrl,
@@ -63,15 +63,15 @@ export default function App() {
     sendTargetPanel,
     sendDeviceBuzzer,
     sendSensitivity,
-  } = useKinestepPad('ws://kinestep.local:81', handleInstantStep);
+  } = useKinestepPad(undefined, handleInstantStep);
 
   // Mode Layar Penuh (Fullscreen untuk iPad / Tablet / TV Terapi)
   const [isFullscreen, setIsFullscreen] = useState(false);
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {});
+      document.documentElement.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => { });
     } else {
-      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {});
+      document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => { });
     }
   };
 
@@ -87,6 +87,7 @@ export default function App() {
       setActiveTab('activity');
     }
   }, [isDemoUser, activeTab]);
+
   const [showSetupModal, setShowSetupModal] = useState(false);
   const [showAddChildModal, setShowAddChildModal] = useState(false);
   const [newChildName, setNewChildName] = useState('');
@@ -776,18 +777,16 @@ export default function App() {
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div
-                className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${
-                  isConnected ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
-                }`}
+                className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${isConnected ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'
+                  }`}
               >
                 {isConnected ? <Wifi className="w-5 h-5" /> : <WifiOff className="w-5 h-5" />}
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`text-xs font-extrabold uppercase tracking-wider ${
-                      isConnected ? 'text-emerald-600' : 'text-amber-600'
-                    }`}
+                    className={`text-xs font-extrabold uppercase tracking-wider ${isConnected ? 'text-emerald-600' : 'text-amber-600'
+                      }`}
                   >
                     {isConnected ? 'PERANGKAT TERHUBUNG' : 'MENUNGGU KARPET ESP32'}
                   </span>
@@ -800,7 +799,7 @@ export default function App() {
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   {isConnected
                     ? `Pad Aktif: ${sensorData.active_panel || 'NONE'} (${sensorData.pressure_kg || 0} kg)`
-                    : 'Ketik alamat IP ESP32 dari Serial Monitor Arduino'}
+                    : 'Menunggu stream EMQX Cloud dari ESP32 KS-PAD-01'}
                 </p>
               </div>
             </div>
@@ -814,16 +813,16 @@ export default function App() {
             </button>
           </div>
 
-          {/* Input Alamat WebSocket Bebas (Bisa ketik IP apa saja) */}
+          {/* Input Alamat Broker EMQX / WebSocket */}
           <div className="pt-2 border-t border-slate-100">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
               <input
                 type="text"
                 value={espUrl}
                 onChange={(e) => setEspUrl(e.target.value)}
-                placeholder="ws://192.168.x.x:81"
+                placeholder="wss://g1b2825b.ala.asia-southeast1.emqxsl.com:8084/mqtt"
                 className="text-xs font-mono text-slate-800 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white w-full sm:w-64"
-                title="Ketikkan alamat WebSocket ESP32 dari Serial Monitor"
+                title="Alamat Broker EMQX Cloud WSS atau WebSocket ESP32"
               />
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[10px] font-bold text-slate-400">Pilihan cepat:</span>
@@ -832,11 +831,10 @@ export default function App() {
                     key={p.url}
                     type="button"
                     onClick={() => setEspUrl(p.url)}
-                    className={`text-[10px] px-2 py-1 rounded-lg font-bold transition cursor-pointer ${
-                      espUrl === p.url
+                    className={`text-[10px] px-2 py-1 rounded-lg font-bold transition cursor-pointer ${espUrl === p.url
                         ? 'bg-blue-600 text-white shadow-2xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                      }`}
                   >
                     {p.label}
                   </button>
@@ -848,7 +846,10 @@ export default function App() {
       </section>
 
       <nav className="max-w-5xl mx-auto px-4 sm:px-6 mb-6 sm:mb-8">
-        <div className={`bg-white/90 backdrop-blur border border-slate-100 rounded-2xl p-2 shadow-sm grid gap-2 ${isDemoUser ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-5'}`}>
+        <div
+          className={`bg-white/90 backdrop-blur border border-slate-100 rounded-2xl p-2 shadow-sm grid gap-2 ${isDemoUser ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-5'
+            }`}
+        >
           {!isDemoUser && (
             <button
               onClick={() => setActiveTab('beranda')}
@@ -901,7 +902,9 @@ export default function App() {
         <main className="max-w-5xl mx-auto px-4 sm:px-6 space-y-5 sm:space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">RINGKASAN HARI INI</span>
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                RINGKASAN HARI INI
+              </span>
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-800">Perkembangan {selectedChild}</h2>
             </div>
             <span
@@ -946,7 +949,9 @@ export default function App() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <div className="bg-blue-50/90 border border-blue-100 rounded-2xl p-4 sm:p-5">
-                <span className="text-[10px] sm:text-[11px] font-bold text-blue-700 uppercase">RATA-RATA REACTION TIME</span>
+                <span className="text-[10px] sm:text-[11px] font-bold text-blue-700 uppercase">
+                  RATA-RATA REACTION TIME
+                </span>
                 <div className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">
                   {historyList[0]?.avgMs || 420} ms
                 </div>
@@ -955,7 +960,9 @@ export default function App() {
 
               <div className="bg-pink-50/90 border border-pink-100 rounded-2xl p-4 sm:p-5">
                 <div className="flex justify-between items-center">
-                  <span className="text-[10px] sm:text-[11px] font-bold text-pink-700 uppercase">TEKANAN PIJAKAN (LIVE)</span>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-pink-700 uppercase">
+                    TEKANAN PIJAKAN (LIVE)
+                  </span>
                   <button
                     onClick={sendTare}
                     title="Tare / Nol-kan Load Cell"
@@ -969,11 +976,12 @@ export default function App() {
                 </div>
                 <p className="text-xs text-pink-700 font-bold mt-1">
                   Pad Tertekan:{' '}
-                  <span className={`font-black uppercase px-2 py-0.5 rounded-md ${
-                    sensorData.active_panel && sensorData.active_panel !== 'NONE'
-                      ? 'bg-pink-600 text-white animate-pulse'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}>
+                  <span
+                    className={`font-black uppercase px-2 py-0.5 rounded-md ${sensorData.active_panel && sensorData.active_panel !== 'NONE'
+                        ? 'bg-pink-600 text-white animate-pulse'
+                        : 'bg-slate-100 text-slate-600'
+                      }`}
+                  >
                     {sensorData.active_panel || 'NONE'}
                   </span>
                 </p>
@@ -983,7 +991,9 @@ export default function App() {
               </div>
 
               <div className="bg-amber-50/90 border border-amber-100 rounded-2xl p-4 sm:p-5">
-                <span className="text-[10px] sm:text-[11px] font-bold text-amber-700 uppercase">KATEGORI TERAKHIR</span>
+                <span className="text-[10px] sm:text-[11px] font-bold text-amber-700 uppercase">
+                  KATEGORI TERAKHIR
+                </span>
                 <div className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 sm:mt-2">Ringan</div>
                 <p className="text-xs text-amber-700 font-semibold mt-1">Terus pertahankan!</p>
               </div>
@@ -1081,7 +1091,9 @@ export default function App() {
                   <h3 className="text-sm font-extrabold text-slate-800">Tren Reaction Time</h3>
                   <p className="text-[11px] text-slate-400">Kecepatan respons per sesi (ms)</p>
                 </div>
-                <span className="bg-blue-50 text-blue-600 text-[10px] sm:text-[11px] font-bold px-3 py-1 rounded-full">20 HARI</span>
+                <span className="bg-blue-50 text-blue-600 text-[10px] sm:text-[11px] font-bold px-3 py-1 rounded-full">
+                  20 HARI
+                </span>
               </div>
               <div className="h-36 flex items-end justify-between gap-1.5 sm:gap-2 pt-6 px-1 sm:px-2">
                 {[520, 490, 510, 460, 475, 430, 440, 410].map((val, idx) => (
@@ -1132,8 +1144,16 @@ export default function App() {
               ].map((d) => (
                 <div key={d.sesi} className="flex flex-col items-center">
                   <div className="h-24 flex items-end gap-1 sm:gap-1.5">
-                    <div style={{ height: `${d.l * 4}px` }} className="w-3 sm:w-3.5 bg-blue-400 rounded-t-md" title={`Kiri: ${d.l}kg`} />
-                    <div style={{ height: `${d.r * 4}px` }} className="w-3 sm:w-3.5 bg-pink-400 rounded-t-md" title={`Kanan: ${d.r}kg`} />
+                    <div
+                      style={{ height: `${d.l * 4}px` }}
+                      className="w-3 sm:w-3.5 bg-blue-400 rounded-t-md"
+                      title={`Kiri: ${d.l}kg`}
+                    />
+                    <div
+                      style={{ height: `${d.r * 4}px` }}
+                      className="w-3 sm:w-3.5 bg-pink-400 rounded-t-md"
+                      title={`Kanan: ${d.r}kg`}
+                    />
                   </div>
                   <span className="text-[10px] sm:text-[11px] text-slate-500 mt-2 font-medium">{d.sesi}</span>
                 </div>
@@ -1330,7 +1350,9 @@ export default function App() {
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-extrabold truncate">
-                    {isConnected ? `Karpet Terhubung (${sensorData.pressure_kg} kg)` : 'Mode Simulasi (ESP32 Belum Konek)'}
+                    {isConnected
+                      ? `Karpet Terhubung (${sensorData.pressure_kg} kg)`
+                      : 'Mode Simulasi (ESP32 Belum Konek)'}
                   </p>
                   <p className="text-[10px] opacity-80 truncate">ESP32 DevKit V1 • Multi-Pad Load Cell HX711</p>
                 </div>
@@ -1368,11 +1390,10 @@ export default function App() {
                       setPadSensitivity(s.kg);
                       sendSensitivity(s.kg);
                     }}
-                    className={`py-2 px-1 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
-                      padSensitivity === s.kg
+                    className={`py-2 px-1 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${padSensitivity === s.kg
                         ? 'bg-emerald-50 border-emerald-400 text-emerald-700 ring-2 ring-emerald-100'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     {s.label}
                   </button>
