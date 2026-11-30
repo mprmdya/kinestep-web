@@ -74,7 +74,7 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
 
     client.on('connect', () => {
       if (isDisposed) return;
-      client.subscribe(MQTT_DATA_TOPIC);
+      client.subscribe(MQTT_DATA_TOPIC, { qos: 0 });
     });
 
     client.on('message', (_topic, message) => {
@@ -83,15 +83,30 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
         const data = JSON.parse(message.toString());
         const now = Date.now();
         lastHeartbeatRef.current = now;
-        setSensorData((prev) => ({ ...prev, ...data }));
         setLastHeartbeat(now);
         setIsConnected(true);
 
+        // Trigger game langsung SEBELUM update state UI agar reaksi 0ms
         if (data.active_panel && data.active_panel !== 'NONE') {
           if (onInstantStepRef.current) {
             onInstantStepRef.current(data.active_panel, data.pressure_kg || 0);
           }
         }
+
+        // Hindari re-render React berulang jika status tetap NONE dan tekanan 0
+        setSensorData((prev) => {
+          if (
+            prev.active_panel === data.active_panel &&
+            prev.pressure_kg === data.pressure_kg &&
+            prev.kiri_kg === data.kiri_kg &&
+            prev.atas_kg === data.atas_kg &&
+            prev.bawah_kg === data.bawah_kg &&
+            prev.kanan_kg === data.kanan_kg
+          ) {
+            return prev;
+          }
+          return { ...prev, ...data };
+        });
       } catch {
         // Abaikan pesan non-JSON
       }
@@ -131,7 +146,7 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
   const publishCmd = useCallback((payload) => {
     if (clientRef.current && clientRef.current.connected) {
       const msg = typeof payload === 'string' ? payload : JSON.stringify(payload);
-      clientRef.current.publish(MQTT_CMD_TOPIC, msg);
+      clientRef.current.publish(MQTT_CMD_TOPIC, msg, { qos: 0 });
     }
   }, []);
 
