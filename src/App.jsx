@@ -26,7 +26,7 @@ import {
   Maximize2,
   Minimize2,
 } from 'lucide-react';
-import { useKinestepPad, ESP_PRESETS } from './hooks/useKinestepPad';
+import { useKinestepPad } from './hooks/useKinestepPad';
 import { useAuth } from './context/useAuth';
 import { KinoMascot } from './components/KinoMascot';
 import LoginScreen from './components/LoginScreen';
@@ -55,8 +55,6 @@ export default function App() {
 
   // Koneksi ESP32 via EMQX Cloud (menggunakan DEFAULT_MQTT_URL dari useKinestepPad.js)
   const {
-    wsUrl: espUrl,
-    setWsUrl: setEspUrl,
     isConnected,
     sensorData,
     sendTare,
@@ -813,35 +811,6 @@ export default function App() {
             </button>
           </div>
 
-          {/* Input Alamat Broker EMQX / WebSocket */}
-          <div className="pt-2 border-t border-slate-100">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <input
-                type="text"
-                value={espUrl}
-                onChange={(e) => setEspUrl(e.target.value)}
-                placeholder="wss://g1b2825b.ala.asia-southeast1.emqxsl.com:8084/mqtt"
-                className="text-xs font-mono text-slate-800 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white w-full sm:w-64"
-                title="Alamat Broker EMQX Cloud WSS atau WebSocket ESP32"
-              />
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold text-slate-400">Pilihan cepat:</span>
-                {ESP_PRESETS.map((p) => (
-                  <button
-                    key={p.url}
-                    type="button"
-                    onClick={() => setEspUrl(p.url)}
-                    className={`text-[10px] px-2 py-1 rounded-lg font-bold transition cursor-pointer ${espUrl === p.url
-                        ? 'bg-blue-600 text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -1398,6 +1367,33 @@ export default function App() {
                     {s.label}
                   </button>
                 ))}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <input
+                  type="number"
+                  min={0.5}
+                  max={100}
+                  step={0.5}
+                  value={padSensitivity}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    if (!Number.isNaN(val) && val > 0) {
+                      setPadSensitivity(val);
+                      sendSensitivity(val);
+                    } else if (e.target.value === '') {
+                      setPadSensitivity('');
+                    }
+                  }}
+                  onBlur={() => {
+                    if (!padSensitivity || padSensitivity <= 0) {
+                      setPadSensitivity(8);
+                      sendSensitivity(8);
+                    }
+                  }}
+                  placeholder="Ketik bobot manual (kg)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+                <span className="text-xs font-extrabold text-slate-500 shrink-0">kg</span>
               </div>
             </div>
 

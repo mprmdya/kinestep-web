@@ -49,20 +49,10 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
     onInstantStepRef.current = onInstantStep;
   }, [onInstantStep]);
 
-  const updateWsUrl = useCallback((newUrl) => {
-    setWsUrl(newUrl);
-    try {
-      localStorage.setItem(STORAGE_ESP_KEY, newUrl);
-    } catch {
-      // Abaikan jika storage disabled
-    }
-  }, []);
-
   useEffect(() => {
-    if (!wsUrl) return;
     let isDisposed = false;
 
-    const client = mqtt.connect(wsUrl, {
+    const client = mqtt.connect(DEFAULT_MQTT_URL, {
       username: 'kinestep_adm',
       password: 'kinestep123',
       clientId: 'WEB-KINESTEP-' + Math.random().toString(16).substring(2, 8),
@@ -141,7 +131,7 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
       clientRef.current = null;
       client.end(true);
     };
-  }, [wsUrl]);
+  }, []);
 
   const publishCmd = useCallback((payload) => {
     if (clientRef.current && clientRef.current.connected) {
@@ -176,8 +166,6 @@ export function useKinestepPad(initialWsUrl = DEFAULT_MQTT_URL, onInstantStep = 
   );
 
   return {
-    wsUrl,
-    setWsUrl: updateWsUrl,
     isConnected,
     latencyMs,
     lastHeartbeat,
